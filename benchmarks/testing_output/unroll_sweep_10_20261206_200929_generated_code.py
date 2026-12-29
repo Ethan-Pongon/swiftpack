@@ -1,4 +1,4 @@
-# Code generated and timed by sweep_unroll_10.py, one function per unroll-and-jam factor
+# Code generated and timed by unroll_sweep.py, one function per unroll-and-jam factor
 
 def atax_parallel_fused_unroll1_10(M, N, A, x, y, tmp):
     bs = 10  # rows per block (multiple of 1)
