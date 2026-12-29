@@ -205,7 +205,7 @@ The fused loop cannot simply be run in parallel over rows, because every row add
 
 This step gave the second-largest gain after compiling, close to fastmath's 3.1×. The serial fused code is not limited by memory bandwidth (see step 3- above), so running it on more cores multiplies the work done per second. At 47.8 GFLOP/s its estimated memory traffic is about 96 GB/s, 71% of the measured bandwidth.
 
-**Thread-count sweep.** Baseline 8 measured 13.53 GFLOP/s on 1 thread, 23.41 on 2, 30.41 on 3, 34.63 on 4 and 37.93 on 5, then flattened: 40.31 on 8, 41.23 on 10, 42.07 on 11 (the best) and 41.47 on 12. The gain is already less than linear from the start (1.73× on 2 threads, 2.25× on 3). At 5 threads the estimated memory traffic is about 76 GB/s, 56% of the measured bandwidth, so by this estimate the flattening begins before the bandwidth limit is reached, its cause was not isolated. The difference between 11 and 12 threads is within the run-to-run variation.
+**Thread-count sweep.** Baseline 8 measured 13.53 GFLOP/s on 1 thread, 23.41 on 2, 30.41 on 3, 34.63 on 4 and 37.93 on 5, then flattened: 40.31 on 8, 41.23 on 10, 42.07 on 11 (the best) and 41.47 on 12. The gain is already less than linear from the start (1.73× on 2 threads, 2.25× on 3). At 5 threads the estimated memory traffic is about 76 GB/s, 56% of the measured bandwidth, so by this estimate the flattening begins before the bandwidth limit is reached. The cause of the flattening was not isolated. The difference between 11 and 12 threads is within the run-to-run variation.
 Results:
 [table](../../benchmarks/testing_output/thread_sweep_8_20261206_195440.txt),
 [csv](../../benchmarks/testing_output/thread_sweep_8_20261206_195440.csv),
@@ -482,6 +482,7 @@ The total search space is 2 · 2 · 4 · 2 · 2 · 12 · 2 · 2 · 2 · 14 · 3 
 The goal was to run `swiftpack` on the unchanged PolyBench kernel, changing only what atax needed but keeping every pass generic. Only the atax schedule and the demo script are specific to atax.
  
 [atax_demo.py](../../demos/atax_demo.py) holds the kernel, which zeroes y and tmp itself, like the PolyBench kernel. For each schedule, the demo:
+
 - prints which passes applied (and, with `--show-code`, the generated code)
 - checks y and tmp against NumPy at 37×29, 100×100 and 130×97 with Numba's bounds checking on, so any out-of-range access raises an error instead of silently corrupting memory. None of these sizes is a multiple of 32 (the default schedule's tile and unroll size), and 29 and 97 are not multiples of 4 (the factor the demo uses to unroll the y loop)
 - times the kernel like `measure()` in `atax_bench.py`: one warm-up call, then the average of 9 calls, each including the zeroing of y and tmp
@@ -491,6 +492,7 @@ The demo's "plain Numba" version is the unchanged kernel compiled with the same 
 ### 5.3 What happened on atax originally
 
 Each pass first checks whether it is legal (several of these checks use the repository's data-dependence graph, `ddg.py`) and is skipped and logged as ILLEGAL if not. The default `AutoTileAndParallelizeScheduler` is written for matrix multiplication's loops `i`, `j` and `k`: LocalValueNumbering (LVN), exchange `j` and `k`, tile `i` by 32, unroll `j` by 32, parallelize `k`. On atax, LVN and tiling applied, exchanging `j` and `k` and parallelizing `k` were skipped (atax has no `k`), and unrolling `j` by 32 applied to both inner loops, since both are named `j`. The result was single-threaded. These problems stood in the way:
+
 | Problem | Effect on atax |
 |---|---|
 | LoopUnrolling has no leftover loop | reads and writes past the end of the arrays when N is not a multiple of the unroll factor |
@@ -547,7 +549,7 @@ The number of threads can be given as an option or read from Numba at run time. 
 - A scalar that each iteration writes before reading, and that is not read after the loop, is now treated as private and no longer blocks the loop. A scalar read before it is written, such as a running sum, still does.
 - This alone wrongly allowed parallelizing the row loop `i`. Once LVN splits `y[j] = y[j] + ...` into two lines, the dependence graph no longer sees that row `i + 1` reads what row `i` wrote, because it only looks at earlier statements in program order. So a loop is now also rejected if an array written in it is accessed with an index that does not give each iteration its own element, or with two different index expressions. "Its own element" means one dimension of the index is the loop variable plus or minus a constant. Just using the loop variable is not enough, since `y[i % 3]` uses `i` but different iterations reach the same element.
 
-On atax after LVN, the y loop is now accepted and the `i` and `j1` loops are rejected. Rejecting i is correct, because every row adds into all of y, so running the rows in parallel as written would let threads overwrite each other's updates (step 7-). PrivateCopyParallelism is the pass that parallelizes i, by giving each thread its own copy of y. On matrix multiplication (loop order `i`, `k`, `j`) after LVN, `i` and `j` are accepted and `k` is rejected. A stencil, `a[i] = a[i - 1] + 1.0`, is now rejected, while the original code accepted it.
+On atax after LVN, the y loop is now accepted and the `i` and `j1` loops are rejected. Rejecting `i` is correct, because every row adds into all of y, so running the rows in parallel as written would let threads overwrite each other's updates (step 7-). PrivateCopyParallelism is the pass that parallelizes `i`, by giving each thread its own copy of y. On matrix multiplication (loop order `i`, `k`, `j`) after LVN, `i` and `j` are accepted and `k` is rejected. A stencil, `a[i] = a[i - 1] + 1.0`, is now rejected, while the original code accepted it.
 
 **LoopExchange: structural check.** *Description:* on atax, exchanging `i` and `j` was reported as applied but changed nothing, because `apply` can only swap perfectly nested loops. *Legality:* the check now requires a loop over the first variable whose whole body is a single loop over the second, with an inner range that does not depend on the outer variable, so atax correctly reports ILLEGAL.
 
