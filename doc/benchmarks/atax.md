@@ -89,7 +89,7 @@ def atax_python_0(M, N, A, x, y, tmp):
             y[j] = y[j] + A[i, j] * tmp[i]
 ```
 
-This is the PolyBench kernel's computation and it is already fused. The zeroing of y and tmp that the PolyBench kernel does itself is done by measure() before each call.
+This is the PolyBench kernel's computation and it is already fused. The zeroing of y and tmp that the PolyBench kernel does itself is done by `measure()` before each call.
 
 ### 1- Numba (Baseline 1, 5.04 GFLOP/s, 415×)
 
