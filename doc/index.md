@@ -14,6 +14,7 @@
 ## Benchmark:
   - [Matrix multiplication](benchmarks/matmul.md)
   - [Cholesky decomposition](benchmarks/cholesky.md)
+  - [atax](benchmarks/atax.md)
 
 
 

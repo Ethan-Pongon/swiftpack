@@ -59,13 +59,49 @@ class LoopUnrolling(Transformation):
                         else:
                             return node
 
+                        # Only positive constant steps are supported (needed for the leftover loop)
+                        if not (isinstance(step, ast.Constant) and isinstance(step.value, int)
+                                and step.value > 0):
+                            return node
+
+                        # Keep an untouched copy of the loop for the leftover iterations
+                        leftover_loop = copy.deepcopy(node)
+
                         # Multiply the loop step by the unrolling factor
                         new_step = ast.BinOp(
                             left=step,
                             op=ast.Mult(),
                             right=ast.Constant(value=factor)
                         )
-                        node.iter.args = [start, stop, new_step]
+
+                        # The unrolled loop stops at the last full group of `factor` iterations:
+                        # end = start + (max(0, stop - start) // new_step) * new_step
+                        end_var = f"__swiftpack_unroll_end_{unroll_counter[0]}"
+                        unroll_counter[0] += 1
+                        end_assign = ast.Assign(
+                            targets=[ast.Name(id=end_var, ctx=ast.Store())],
+                            value=ast.BinOp(
+                                left=copy.deepcopy(start),
+                                op=ast.Add(),
+                                right=ast.BinOp(
+                                    left=ast.BinOp(
+                                        left=ast.Call(
+                                            func=ast.Name(id='max', ctx=ast.Load()),
+                                            args=[ast.Constant(value=0),
+                                                  ast.BinOp(left=copy.deepcopy(stop),
+                                                            op=ast.Sub(),
+                                                            right=copy.deepcopy(start))],
+                                            keywords=[]),
+                                        op=ast.FloorDiv(),
+                                        right=copy.deepcopy(new_step)),
+                                    op=ast.Mult(),
+                                    right=copy.deepcopy(new_step)))
+                        )
+                        node.iter.args = [start, ast.Name(id=end_var, ctx=ast.Load()), new_step]
+
+                        # Leftover loop runs the remaining iterations one at a time: range(end, stop, step)
+                        leftover_loop.iter.args = [ast.Name(id=end_var, ctx=ast.Load()),
+                                                   copy.deepcopy(stop), copy.deepcopy(step)]
 
                         # Replicate and offset the loop body `factor` times
                         new_body = []
@@ -98,9 +134,11 @@ class LoopUnrolling(Transformation):
                                 new_body.extend(transformed_cloned)
 
                         node.body = new_body
+                        return [end_assign, node, leftover_loop]
 
                 return node
 
+        unroll_counter = [0]
         transformed = Unroller().visit(tree)
         ast.fix_missing_locations(transformed)
         return transformed

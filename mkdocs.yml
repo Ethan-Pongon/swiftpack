@@ -27,6 +27,7 @@ nav:
   - Benchmark:
       - Matrix multiplication: benchmarks/matmul.md
       - Cholesky decomposition: benchmarks/cholesky.md
+      - atax: benchmarks/atax.md
 
 
 copyright: Copyright &copy; 2026 <a href="https://github.com/swiftware-lab" target="_blank" rel="noopener">SwiftWare Lab</a>. All rights reserved.

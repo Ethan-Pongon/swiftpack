@@ -1,9 +1,10 @@
+
 import ast
 import inspect
 import textwrap
 from typing import Any, Dict, List, Tuple, Type
 import numpy as np
-from numba import njit, prange
+from numba import njit, prange, get_num_threads
 
 from swiftpack.scheduler import Scheduler, AutoTileAndParallelizeScheduler
 
@@ -97,6 +98,9 @@ class SwiftPackCompiler:
         local_scope = {}
         global_scope = fn.__globals__.copy()
         global_scope["prange"] = prange
+        # Names used by code that PrivateCopyParallelism generates (prefixed to avoid clashing with user names)
+        global_scope["__swiftpack_np"] = np
+        global_scope["__swiftpack_get_num_threads"] = get_num_threads
 
         exec(code_obj, global_scope, local_scope)
         transformed_fn = local_scope[fn.__name__]

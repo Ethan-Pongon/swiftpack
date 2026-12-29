@@ -16,6 +16,27 @@ class LoopExchange(Transformation):
         becomes lexicographically negative after the permutation.
         """
         l1, l2 = target_loops
+
+        # Structural check: apply() can only swap a loop over l1 whose body is exactly one
+        # loop over l2 (perfectly nested), and the inner range must not depend on l1
+        perfect_nests = []
+
+        class NestVisitor(ast.NodeVisitor):
+            def visit_For(self, node):
+                if isinstance(node.target, ast.Name) and node.target.id == l1 \
+                        and len(node.body) == 1 and isinstance(node.body[0], ast.For):
+                    inner = node.body[0]
+                    if isinstance(inner.target, ast.Name) and inner.target.id == l2:
+                        inner_range_vars = {n.id for n in ast.walk(inner.iter)
+                                            if isinstance(n, ast.Name)}
+                        if l1 not in inner_range_vars:
+                            perfect_nests.append(node)
+                self.generic_visit(node)
+
+        NestVisitor().visit(tree)
+        if not perfect_nests:
+            return False
+
         ddg = generate_ddg(tree)
 
         found_l1 = False

@@ -9,6 +9,9 @@ from swiftpack.loop_parallelism import LoopParallelism
 from swiftpack.loop_tiling import LoopTiling
 from swiftpack.loop_exchange import LoopExchange
 from swiftpack.loop_unrolling import LoopUnrolling
+from swiftpack.local_accumulator import LocalAccumulator
+from swiftpack.loop_rename import LoopRename
+from swiftpack.private_copy_parallelism import PrivateCopyParallelism
 
 
 __all__ = [
@@ -28,5 +31,8 @@ __all__ = [
     "LoopExchange",
     "LoopTiling",
     "LoopParallelism",
-    "LoopUnrolling"
+    "LoopUnrolling",
+    "LocalAccumulator",
+    "LoopRename",
+    "PrivateCopyParallelism",
 ]

@@ -1,0 +1,40 @@
+Running atax Benchmarks for Matrix Size 4096x4096...
+
+-------------------------------------------------------------------------------------------
+| Baseline Implementation           | GFLOP/s    | Abs Speedup  | Rel Speedup  | Correct  |
+-------------------------------------------------------------------------------------------
+| 0_python_naive                    |      0.012 |         1.00x |         1.00x | PASS     |
+| 1_numba_naive                     |      5.042 |       415.24x |       415.24x | PASS     |
+| 2_split_ij_ij                     |      4.914 |       404.68x |         0.97x | PASS     |
+| 2_split_ij_ji                     |      1.069 |        88.01x |         0.22x | PASS     |
+| 2_split_ji_ij                     |      1.005 |        82.77x |         0.94x | PASS     |
+| 2_split_ji_ji                     |      0.569 |        46.90x |         0.57x | PASS     |
+| 3_fastmath_fused                  |     15.586 |      1283.66x |        27.37x | PASS     |
+| 3_fastmath_split_ij_ji            |      1.305 |       107.50x |         0.08x | PASS     |
+| 3_fastmath_split_ij_ij            |     15.199 |      1251.78x |        11.64x | PASS     |
+| 4_simple_parallel_split_ij_ji     |      3.423 |       281.89x |         0.23x | PASS     |
+| 4_simple_parallel_split_ij_ij     |      0.368 |        30.31x |         0.11x | PASS     |
+| 5_blocked_split                   |      3.576 |       294.50x |         9.72x | PASS     |
+| 5_blocked_parallel_split          |      8.373 |       689.58x |         2.34x | PASS     |
+| 6_local_fused                     |     16.257 |      1338.95x |         1.94x | PASS     |
+| 6_local_split_ij_ij_blocked       |      1.786 |       147.08x |         0.11x | PASS     |
+| 6_local_parallel_split_ij_ij_blocked |      6.790 |       559.23x |         3.80x | PASS     |
+| 7_np_dot_fused                    |      8.446 |       695.59x |         1.24x | PASS     |
+| 8_parallel_fused                  |     47.809 |      3937.50x |         5.66x | PASS     |
+| 8.5_parallel_fused_blocked        |     48.399 |      3986.06x |         1.01x | PASS     |
+| 9_unroll5_fused                   |     16.379 |      1348.95x |         0.34x | PASS     |
+| 10_parallel_unroll5_fused         |     47.044 |      3874.46x |         2.87x | PASS     |
+| 12_parallel_unroll5_ypriv         |     50.201 |      4134.52x |         1.07x | PASS     |
+| 12.5_parallel_unroll5_microkernel |     50.323 |      4144.57x |         1.00x | PASS     |
+| 13_parallel_unroll5_ypriv         |     51.354 |      4229.44x |         1.02x | PASS     |
+| 14_parallel_fused_ypriv           |     50.786 |      4182.68x |         0.99x | PASS     |
+| 15_parallel_fused_padded          |     50.957 |      4196.73x |         1.00x | PASS     |
+| 16_parallel_fused_rowcombine      |     50.945 |      4195.77x |         1.00x | PASS     |
+| 17_parallel_tiled                 |     45.909 |      3781.02x |         0.90x | PASS     |
+| 18_parallel_tiled_microkernel     |     46.570 |      3835.45x |         1.01x | PASS     |
+| 19_parallel_unroll5_microkernel   |     50.581 |      4165.83x |         1.09x | PASS     |
+| 20_parallel_unroll5_parcombine    |     49.203 |      4052.28x |         0.97x | PASS     |
+| 21_parallel_fused_pool            |     43.107 |      3550.26x |         0.88x | PASS     |
+| 22_parallel_unroll5_pipelined     |     40.739 |      3355.18x |         0.95x | PASS     |
+| blas_dgemv                        |     21.965 |      1808.98x |         0.54x | PASS     |
+-------------------------------------------------------------------------------------------
