@@ -23,7 +23,7 @@ numba.set_num_threads(FUSED_THREADS)
 #   sweep should run at the fused loops' best thread count (11)
 # - Each factor needs its own hand-unrolled code (U separate sums t0..t{U-1}), so
 #   make_atax_10 writes that code as text and compiles it. For U = 5 the generated code
-#   matches Baseline 10 in the main file, apart from the block size
+#   matches Baseline 10 in the main file, apart from one variable name
 # - Every factor runs with a block size of exactly 10 rows (best result from the block size
 #   sweep). A block must split evenly into groups of U rows, or the leftover rows in every
 #   block run one at a time, so only the factors that divide 10 are tested: 1, 2, 5 and 10
